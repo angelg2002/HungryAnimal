@@ -52,20 +52,32 @@ function maquetadordeproductos(articulos) {
   let htmlString = '';
 
   articulos.forEach(articulo => {
-    const botonesOpciones = articulo.presentaciones.map((pres, index) => `
-            <button onclick="seleccionarOpcion(${articulo.id}, ${pres.precio}, '${pres.nombre}', this)" 
+    const presentaciones = Array.isArray(articulo.presentaciones) && articulo.presentaciones.length
+      ? articulo.presentaciones
+      : [{ nombre: 'Única', precio: Number(articulo.precio) || 0 }];
+
+    const precioBase = Number(presentaciones[0]?.precio ?? articulo.precio ?? 0);
+    const nombrePresentacionBase = String(presentaciones[0]?.nombre || 'Única');
+
+    const botonesOpciones = presentaciones.map((pres, index) => {
+      const nombrePres = String(pres?.nombre || 'Única').replace(/'/g, "\\'");
+      const precioPres = Number(pres?.precio ?? precioBase);
+
+      return `
+            <button onclick="seleccionarOpcion(${articulo.id}, ${precioPres}, '${nombrePres}', this)" 
                     class="boton-opcion border border-lime-800 rounded px-2 py-1 text-xs ${index === 0 ? 'bg-lime-800 text-white' : 'text-lime-800'}">
-                ${pres.nombre}
+                ${nombrePres}
             </button>
-        `).join('');
+        `;
+    }).join('');
 
     htmlString += `
             <div class="tarjeta-contenedor bg-white p-4 rounded-2xl shadow flex flex-col gap-4 hover:-translate-y-1 hover:shadow-lg duration-200">
                 <a href="detalleProducto.html?id=${articulo.id}" class="flex flex-col gap-2 h-full">
-                    <img src="${articulo.img}" alt="${articulo.nombre}" class="w-full h-40 rounded-lg object-cover">
-                    <h3 class="font-bold text-gray-800">${articulo.nombre}</h3>
+                    <img src="${articulo.img || './galery/default-product.png'}" alt="${articulo.nombre || 'Producto'}" class="w-full h-40 rounded-lg object-cover">
+                    <h3 class="font-bold text-gray-800">${articulo.nombre || 'Producto sin nombre'}</h3>
                     <div class="text-yellow-500 text-sm">⭐⭐⭐⭐⭐</div>
-                    <h4 id="precio-${articulo.id}" class="text-lime-800 font-bold text-xl">$${articulo.presentaciones[0].precio.toLocaleString()}</h4>
+                    <h4 id="precio-${articulo.id}" class="text-lime-800 font-bold text-xl">$${precioBase.toLocaleString()}</h4>
                 </a>
 
                 <div class="flex flex-wrap gap-2 mt-2" id="grupo-botones-${articulo.id}">
@@ -74,8 +86,8 @@ function maquetadordeproductos(articulos) {
 
                 <button id="btn-add-${articulo.id}" 
                         onclick="agregarAlCarrito(${articulo.id})"
-                        data-precio-elegido="${articulo.presentaciones[0].precio}"
-                        data-presentacion-elegida="${articulo.presentaciones[0].nombre}"
+                        data-precio-elegido="${precioBase}"
+                        data-presentacion-elegida="${nombrePresentacionBase}"
                         class="w-full h-10 bg-lime-800 hover:bg-lime-900 transition-colors rounded text-amber-100 mt-auto font-medium">
                     Agregar al carrito
                 </button>
