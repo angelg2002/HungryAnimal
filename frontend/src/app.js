@@ -251,11 +251,17 @@ document.addEventListener('DOMContentLoaded', () => {
   cargarProductosDesdeBackend(); // <--- Carga los productos y ejecuta búsqueda inicial
 });
 
+function esUsuarioAdmin(user) {
+  if (!user) return false;
+  if (user.status === 'admin') return true;
+  const email = (user.correo || user.email || '').toLowerCase();
+  return email.length > 0 && (email.includes('admin') || email === 'admin@hungryanimal.com');
+}
+
 function configurarNavegacionPerfil() {
   const linkPerfil = document.getElementById('perfil-link');
-  // Asumimos que el botón de administración en el menú tiene el ID 'admin-link'
-  const linkAdmin = document.getElementById('admin-link');
   const usuarioActivo = JSON.parse(localStorage.getItem('usuarioActivo'));
+  const esAdmin = esUsuarioAdmin(usuarioActivo);
 
   if (linkPerfil) {
     if (usuarioActivo) {
@@ -270,13 +276,15 @@ function configurarNavegacionPerfil() {
   }
 
   // Verificamos si es administrador
-  if (linkAdmin) {
-    if (usuarioActivo && usuarioActivo.status === 'admin') {
-      linkAdmin.classList.remove('hidden'); // Muestra el botón de administrador
+  const elementosAdmin = document.querySelectorAll('#admin-link, a[href="admin.html"]');
+  elementosAdmin.forEach(el => {
+    const contenedor = el.tagName === 'LI' ? el : (el.closest('li') || el);
+    if (esAdmin) {
+      contenedor.classList.remove('hidden'); // Muestra el botón de administrador
     } else {
-      linkAdmin.classList.add('hidden'); // Oculta el botón de administrador
+      contenedor.classList.add('hidden'); // Oculta el botón de administrador
     }
-  }
+  });
 }
 
 // Importante: Ejecutarlo siempre que cargue el DOM
