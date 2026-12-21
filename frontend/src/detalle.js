@@ -60,59 +60,30 @@ function renderizarDetalle(articulo, contenedor) {
         </div>
     `;
 
-  const boton = document.getElementById(`btn-agregar-${articulo.id}`);
-  if (boton) {
-    boton.addEventListener('click', () => {
-      const carrito = JSON.parse(localStorage.getItem('carrito')) || [];
-  
-      const indice = carrito.findIndex(p => p.id === articulo.id);
-  
-      const cantidadActual = indice !== -1 ? carrito[indice].cantidad : 0;
-      if (cantidadActual >= articulo.stock) {
-        alert(`¡Lo sentimos! Solo hay ${articulo.stock} unidades disponibles en stock.`);
-        return;
-      }
-  
-      if (indice !== -1) {
-        carrito[indice].cantidad++;
-      } else {
-        carrito.push({ ...articulo, cantidad: 1, stock: articulo.stock });
-      }
-  
-      localStorage.setItem('carrito', JSON.stringify(carrito));
-  
-      updatecirclecard(); // ← AHORA sí actualizará el icono inmediatamente
+  window.seleccionarOpcion = (idProducto, precioNuevo, botonTocado) => {
+    const etiquetaPrecio = document.getElementById(`precio-${idProducto}`);
+    if (etiquetaPrecio) {
+      etiquetaPrecio.innerText = `$${precioNuevo.toLocaleString()}`;
+    }
+
+    const btnAgregar = document.getElementById(`btn-add-${idProducto}`);
+    if (btnAgregar) {
+      btnAgregar.setAttribute('data-precio-elegido', precioNuevo);
+      btnAgregar.setAttribute('data-presentacion-elegida', botonTocado.innerText.trim());
+    }
+
+    const contenedorBotones = document.getElementById(`grupo-botones-${idProducto}`);
+    if (!contenedorBotones) return;
+
+    const botones = contenedorBotones.querySelectorAll('.boton-opcion');
+    botones.forEach(btn => {
+      btn.classList.remove('bg-lime-800', 'text-white');
+      btn.classList.add('text-lime-800');
     });
-  }
-}
-window.seleccionarOpcion = (idProducto, precioNuevo, botonTocado) => {
-  const etiquetaPrecio = document.getElementById(`precio-${idProducto}`);
-  if (etiquetaPrecio) {
-    etiquetaPrecio.innerText = `$${precioNuevo.toLocaleString()}`;
-  }
+    botonTocado.classList.add('bg-lime-800', 'text-white');
+    botonTocado.classList.remove('text-lime-800');
+  };
 
-  const btnAgregar = document.getElementById(`btn-add-${idProducto}`);
-  if (btnAgregar) {
-    // Guardamos el precio de la presentación seleccionada (ej: 55000)
-    btnAgregar.setAttribute('data-precio-elegido', precioNuevo);
-        
-    // Guardamos el nombre de la presentación (ej: '9KG')
-    const nombreOpcion = botonTocado.innerText;
-    btnAgregar.setAttribute('data-presentacion-elegida', nombreOpcion);
-  }
-
-  // 3. Lógica de colores de los botones (lo que ya tenías)
-  const contenedorBotones = document.getElementById(`grupo-botones-${idProducto}`);
-  const botones = contenedorBotones.querySelectorAll('.boton-opcion');
-  botones.forEach(btn => {
-    btn.classList.remove('bg-lime-800', 'text-white');
-    btn.classList.add('text-lime-800');
-  });
-  botonTocado.classList.add('bg-lime-800', 'text-white');
-  botonTocado.classList.remove('text-lime-800');
 };
-
-
-
 
 

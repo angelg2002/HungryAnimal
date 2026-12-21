@@ -44,15 +44,34 @@ document.addEventListener('DOMContentLoaded', () => {
   }
 
   // Eliminar cupón
+  // Helper centralizado y reutilizable para construir la URL de WhatsApp (DEF-002 / LA-01)
+  function buildWhatsAppUrl(rawPhone, rawMessage) {
+    const cleanPhone = String(rawPhone || '').trim().replace(/\D/g, '');
+    if (cleanPhone.length < 10) {
+      throw new Error('El número debe tener al menos 10 dígitos (incluyendo código de país, ej: 573001234567).');
+    }
+    const cleanMsg = String(rawMessage || '').trim();
+    if (!cleanMsg) {
+      throw new Error('El mensaje está vacío. Escribe algo antes de enviar.');
+    }
+    return `https://wa.me/${cleanPhone}?text=${encodeURIComponent(cleanMsg)}`;
+  }
+
+  // Eliminar cupón de forma inmutable por código (DEF-003 / LA-02)
   window.deleteCoupon = (index) => {
-    if (confirm('¿Estás seguro de que deseas eliminar este código? Podría estar en uso por algún cliente.')) {
-      coupons.splice(index, 1);
+    const target = coupons[index];
+    if (!target) return;
+
+    if (confirm(`¿Estás seguro de que deseas eliminar el código ${target.code}? Podría estar en uso por algún cliente.`)) {
+      const updatedCoupons = coupons.filter((_, i) => i !== index);
+      coupons.length = 0;
+      coupons.push(...updatedCoupons);
+
       localStorage.setItem('hungryanimal_admin_coupons', JSON.stringify(coupons));
       renderCoupons();
       updateMessagePreview();
     }
   };
-
   // Generar código aleatorio
   document.getElementById('btn-generate-random').addEventListener('click', () => {
     const chars = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789';
@@ -87,37 +106,29 @@ document.addEventListener('DOMContentLoaded', () => {
     renderCoupons();
   });
 
-  // Actualizar vista previa del mensaje de WhatsApp
+  // Actualizar vista previa con URL real de producción en Netlify
   function updateMessagePreview() {
     const selectedCode = selectWACoupon.value;
+    const siteUrl = 'https://dulcet-rabanadas-20dfc6.netlify.app/';
 
     if (selectedCode) {
       const coupon = coupons.find(c => c.code === selectedCode);
-      textareaMessage.value = `¡Hola! 👋 Te extrañamos en *HungryAnimal*.\n\nPuedes usar este código de descuento especial en tu próxima compra:\n👉 *${coupon.code}*\n\n¡Obtén un ${coupon.discount} ingresándolo en el carrito!\n\nVisítanos ahora: https://tusitio.com`;
+      textareaMessage.value = `¡Hola! 👋 Te extrañamos en *HungryAnimal*.\n\nPuedes usar este código de descuento especial en tu próxima compra:\n👉 *${coupon.code}*\n\n¡Obtén un ${coupon.discount} ingresándolo en el carrito!\n\nVisítanos ahora: ${siteUrl}`;
     } else {
-      textareaMessage.value = `¡Hola! 👋 Quería recordarte que en *HungryAnimal* tenemos lo mejor para tus mascotas.\n\nVisítanos: https://tusitio.com`;
+      textareaMessage.value = `¡Hola! 👋 Quería recordarte que en *HungryAnimal* tenemos lo mejor para tus mascotas.\n\nVisítanos: ${siteUrl}`;
     }
   }
 
   selectWACoupon.addEventListener('change', updateMessagePreview);
 
-  // Enviar WhatsApp
+  // Enviar WhatsApp usando el helper validado
   document.getElementById('btn-send-wa').addEventListener('click', () => {
-    const phone = inputPhone.value.trim().replace(/\D/g, '');
-    const msg = textareaMessage.value.trim();
-
-    if (!phone) {
-      alert('⚠️ Por favor ingresa el número de teléfono de tu cliente. Ej: 52 55 XXXX XXXX');
-      return;
+    try {
+      const url = buildWhatsAppUrl(inputPhone.value, textareaMessage.value);
+      window.open(url, '_blank', 'noopener,noreferrer');
+    } catch (error) {
+      alert(`⚠️ ${error.message}`);
     }
-    if (!msg) {
-      alert('⚠️ El mensaje está vacío. Escribe algo antes de enviar.');
-      return;
-    }
-
-    const encodedMsg = encodeURIComponent(msg);
-    const url = `https://wa.me/${phone}?text=${encodedMsg}`;
-    window.open(url, '_blank');
   });
 
   renderCoupons();

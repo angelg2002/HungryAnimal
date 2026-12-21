@@ -142,34 +142,62 @@ function initDeliveryOptions() {
   });
 }
 
-function procesarPago() {
-  try {
-      const usuarioActivo = JSON.parse(localStorage.getItem('usuarioActivo'));
-      const carrito = JSON.parse(localStorage.getItem('carrito')) || [];
+function validarFechaEntregaT2(fechaStr) {
+  if (!fechaStr) return false;
+  const hoy = new Date();
+  hoy.setHours(0, 0, 0, 0);
+  const minPermitida = new Date(hoy);
+  minPermitida.setDate(hoy.getDate() + 2);
 
-      // Si el usuario está logueado y tiene productos, intentamos guardar la orden
-      // Hacemos el fetch en segundo plano (sin "await") para NO congelar la pantalla
-      if (usuarioActivo && usuarioActivo.id && carrito.length > 0) {
-          const totalCompra = carrito.reduce((sum, item) => sum + (item.precio * item.cantidad), 0);
-          const ordenData = {
-              usuarioId: Number(usuarioActivo.id),
-              productos: carrito,
-              total: totalCompra
-          };
-          
-          fetch('https://hungry-animal-api.onrender.com/api/ordenes', {
-              method: 'POST',
-              headers: { 'Content-Type': 'application/json' },
-              body: JSON.stringify(ordenData)
-          }).catch(err => console.log('Error de fondo en orden:', err));
+  const fechaElegida = new Date(`${fechaStr}T00:00:00`);
+  return fechaElegida >= minPermitida;
+}
+
+async function procesarPago() {
+  try {
+    const usuarioActivo = JSON.parse(localStorage.getItem('usuarioActivo'));
+    const carrito = JSON.parse(localStorage.getItem('carrito')) || [];
+    const direccion = JSON.parse(localStorage.getItem('hungryanimal_address')) || null;
+    const fechaEntrega = document.getElementById('delivery-date')?.value || '';
+    const horaEntrega = document.getElementById('delivery-time')?.value || '';
+
+    if (carrito.length === 0) {
+      alert('⚠️ Tu carrito está vacío.');
+      return;
+    }
+
+    if (fechaEntrega && !validarFechaEntregaT2(fechaEntrega)) {
+      alert('⚠️ La fecha de entrega debe ser mínimo 2 días después de hoy (regla logística T+2).');
+      return;
+    }
+
+    if (usuarioActivo && usuarioActivo.id) {
+      const totalCompra = carrito.reduce((sum, item) => sum + (item.precio * item.cantidad), 0);
+      const ordenData = {
+        usuarioId: Number(usuarioActivo.id),
+        productos: carrito,
+        total: totalCompra,
+        direccion,
+        fechaEntrega,
+        horaEntrega
+      };
+
+      const respuesta = await fetch('https://hungry-animal-api.onrender.com/api/ordenes', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(ordenData)
+      });
+
+      if (!respuesta.ok) {
+        console.warn('No se pudo confirmar la orden en el backend, status:', respuesta.status);
       }
-      
-      // Redirigimos INMEDIATAMENTE a la vista final sin importar la respuesta del servidor
-      localStorage.removeItem('carrito');
-      window.location.href = 'pago-exitoso.html';
+    }
+
+    localStorage.removeItem('carrito');
+    window.location.href = 'pago-exitoso.html';
   } catch (error) {
-      console.error('Error procesando el pago:', error);
-      window.location.href = 'pago-exitoso.html';
+    console.error('Error procesando el pago:', error);
+    alert('⚠️ Ocurrió un error procesando tu pago. Intenta nuevamente.');
   }
 }
 

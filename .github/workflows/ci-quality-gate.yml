@@ -1,0 +1,38 @@
+name: CI Quality Gate - HungryAnimal
+
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: ["feature/**"]
+
+jobs:
+  verificacion-estatica:
+    name: Revisión de sintaxis y buenas prácticas JS
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Obtener código del repositorio
+        uses: actions/checkout@v4
+
+      - name: Configurar Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+
+      - name: Validar sintaxis de archivos JS (frontend)
+        run: |
+          for file in frontend/js/*.js js/*.js; do
+            if [ -f "$file" ]; then
+              echo "Verificando $file..."
+              node --check "$file"
+            fi
+          done
+
+      - name: Verificar que no queden URLs placeholder (tusitio.com)
+        run: |
+          if grep -rn "https://tusitio.com" frontend/ js/ 2>/dev/null; then
+            echo "ERROR: Se encontró una URL placeholder (https://tusitio.com)."
+            exit 1
+          fi
+          echo "OK: No se encontraron URLs placeholder."
